@@ -389,7 +389,8 @@ async function init() {
   }
   if (!p) { await sb.auth.signOut(); return showLogin('To konto nie ma jeszcze przypisanej roli. Napisz do opiekuna mediów.'); }
   me = p; me.joined = session.user.created_at || null; LS = 'draft:' + me.id;
-  const {data: per} = await sb.from('periods').select('*').lte('start_date', todayPL()).gte('end_date', todayPL()).maybeSingle();
+  // bieżący okres = najstarszy otwarty; gdy opiekun go zamknie, media od razu dostają kolejny
+  const {data: per} = await sb.from('periods').select('*').eq('status', 'open').order('number').limit(1).maybeSingle();
   period = per;
   if (me.role === 'admin') return showAdmin();
   showApp();
@@ -498,15 +499,24 @@ async function showAdmin() {
   $('#out').onclick = logout; app.onclick = adminClick; app.onchange = adminChange;
   $('#tomedia').onclick = () => $('#mcard').scrollIntoView({behavior: 'smooth', block: 'start'});
   $('#tobon').onclick = () => $('#bcard').scrollIntoView({behavior: 'smooth', block: 'start'});
-  const [pr, mr] = await Promise.all([
-    sb.from('periods').select('*').lte('start_date', todayPL()).order('number', {ascending: false}),
-    selMedia()]);
+  const [pr, mr] = await Promise.all([selPeriods(), selMedia()]);
   if (pr.error || mr.error) { $('#pcard').textContent = 'Nie udało się wczytać danych: ' + (pr.error || mr.error).message + '. Odśwież stronę.'; return; }
-  A.periods = pr.data; A.media = mr.data;
-  const t = todayPL();
-  // domyślnie bieżący okres (taki, w którym jest dzisiejsza data); gdyby żaden nie pasował, najnowszy rozpoczęty
-  A.pid = (A.periods.find(p => p.start_date <= t && t <= p.end_date) || A.periods[0] || {}).id;
+  A.periods = periodList(pr.data); A.media = mr.data;
+  // domyślnie bieżący (najstarszy otwarty) okres; jeśli poprzedni jest świeżo zamknięty i czeka na wycenę, to on
+  const act = activeOf(A.periods), prev = act && A.periods.find(p => p.number === act.number - 1);
+  A.pid = (prev && prev.status === 'closed' && days(prev.end_date, todayPL()) <= 2 ? prev : act || A.periods[0] || {}).id;
   renderPeriod(); renderInvForm(); renderMedia(); await loadMats(); loadInvites();
+}
+
+// Okresy są przygotowane w bazie z wyprzedzeniem. Bieżący to najstarszy otwarty: gdy go zamkniesz
+// albo opublikujesz, kolejny od razu staje się bieżący. Na liście są okresy do bieżącego włącznie.
+const selPeriods = () => sb.from('periods').select('*').order('number', {ascending: false});
+const activeOf = list => list.filter(p => p.status === 'open').sort((a, b) => a.number - b.number)[0];
+const periodList = all => { const act = activeOf(all); return all.filter(p => act ? p.number <= act.number : p.start_date <= todayPL()); };
+async function reloadPeriods() {
+  const r = await selPeriods(); if (r.error) return;
+  A.periods = periodList(r.data);
+  if (!curPeriod()) A.pid = (activeOf(A.periods) || A.periods[0] || {}).id;
 }
 
 function renderPeriod() {
@@ -530,7 +540,7 @@ async function setPeriodStatus(status, okMsg) {
   const {error} = await sb.from('periods').update({status, published_at: status === 'published' ? new Date().toISOString() : null}).eq('id', p.id);
   if (error) return toast('Nie udało się zmienić okresu: ' + error.message);
   if (status === 'published' || p.status === 'published') await sb.from('valuation_seen').delete().eq('period_id', p.id);
-  p.status = status; renderPeriod(); toast(okMsg);
+  p.status = status; await reloadPeriods(); renderPeriod(); toast(okMsg);
 }
 
 async function loadMats() {
@@ -852,7 +862,7 @@ function showApp() {
     const span = days(period.start_date, period.end_date); // długość okresu w dniach kalendarzowych
     const toEnd = days(todayPL(), period.end_date); // dni kalendarzowe do końca okresu (= dnia wyceny)
     const pct = span <= 0 ? 100 : Math.min(100, Math.max(0, (span - toEnd) / span * 100)); // 0% pierwszego dnia, 100% w dniu wyceny
-    const leftTxt = toEnd <= 0 ? 'dziś' : toEnd === 1 ? '1 dzień' : toEnd + ' dni';
+    const leftTxt = toEnd < 0 ? 'czeka na wycenę' : toEnd === 0 ? 'dziś' : toEnd === 1 ? '1 dzień' : toEnd + ' dni';
     banner = `<section class="period">
       <div class="row"><div class="big">Okres ${period.number}</div>
       <span class="chip">${fmtDate(period.start_date)} – ${fmtDate(period.end_date)}</span></div>
