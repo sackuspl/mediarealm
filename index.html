@@ -183,6 +183,7 @@ table.t{width:100%;border-collapse:collapse;margin-top:12px}
 
 /* podsumowania miesięczne */
 .head>div>p{margin:6px 0 0}
+.msum>.head{flex-wrap:nowrap}
 .msum>p{margin:16px 0 0}
 .msum .files{margin-top:12px}
 ul.tips{margin:10px 0 0;padding-left:20px}
@@ -915,7 +916,7 @@ async function loadAdminSums() {
   if (!$('#t-sum')) return;
   A.msErr = r.error ? msMsg(r.error) : ''; A.ms = r.data || [];
   const wait = A.ms.find(x => msState(x) === 'waiting'); // najstarsze czekające
-  if (!A.msMonth) A.msMonth = wait ? wait.month : msShift(msCur(), -1);
+  if (!msMonths().includes(A.msMonth)) A.msMonth = wait ? wait.month : msShift(msCur(), -1);
   msCount(); renderAdminSums();
 }
 function msGrp(med) {
