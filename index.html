@@ -172,22 +172,31 @@ table.t{width:100%;border-collapse:collapse;margin-top:12px}
 .bell svg{width:18px;height:18px}
 .bell b{position:absolute;top:-7px;right:-9px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center;box-shadow:0 0 0 2px #fff}
 
-/* podsumowanie okresu (widok medium) */
-.col{display:grid;gap:20px;min-width:0}
-details.card.sumbox{padding:0}
-.sumbox>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:18px 24px;border-radius:16px}
-.sumbox>summary::-webkit-details-marker{display:none}
-.sumbox>summary::after{content:"";flex:none;width:9px;height:9px;margin:-3px 2px 0 4px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
-.sumbox[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
-.sumbox .tt{flex:1;min-width:200px}
-.sumbox .tt b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
-.sumbox .tt small{display:block}
-.sumbody{padding:4px 24px 24px;border-top:1px solid var(--line)}
-.sumbody>p{margin:16px 0 0}
+/* zakładki */
+.tabs{display:flex;gap:4px;width:max-content;max-width:100%;padding:4px;background:#e6ebf2;border-radius:13px}
+.tabs button{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;background:none;color:var(--mute)}
+.tabs button:not([aria-current]):hover:not(:disabled){background:none;color:var(--ink)}
+.tabs button[aria-current]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,26,43,.14)}
+.cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
+.cnt:empty{display:none}
+.tab>*+*{margin-top:20px}
+
+/* podsumowania miesięczne */
+.head>div>p{margin:6px 0 0}
+.msum>p{margin:16px 0 0}
+.msum .files{margin-top:12px}
 ul.tips{margin:10px 0 0;padding-left:20px}
 ul.tips li+li{margin-top:4px}
-.sumbody>small{display:block;margin-top:12px}
-@media(max-width:520px){.sumbox>summary{padding:16px 18px}.sumbody{padding:2px 18px 18px}}
+.msum>.mlist{margin-top:14px}
+.mstext{white-space:pre-wrap;overflow-wrap:anywhere}
+.msnote{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--warn-soft)}
+.msnote b{display:block;color:var(--warn)}
+.msnote p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cin>.msnote{margin-top:0}
+.msact label{margin-top:0}.msact .actions{margin-top:12px}
+.mslist{display:grid;gap:14px}
+.mslist .ghead .badge{display:inline-block}
+div.ghead:hover{background:none}
 
 /* panel admina: zwijane kategorie mediów i materiały */
 #mats{display:grid;gap:14px}
@@ -220,7 +229,6 @@ ul.tips li+li{margin-top:4px}
 .mitem .cin{padding:4px 16px 16px}
 .sumv{border-left:4px solid var(--acc);background:var(--soft);border-radius:12px;padding:16px 18px}
 .sumv .row h3{font-size:16px}
-.sumv.none{border:1px dashed #c5cedb;border-left-width:1px;background:none;padding:12px 16px;color:var(--mute);font-size:15px}
 @media(max-width:520px){.ghead{padding:14px}.mhead{padding:12px}.cin{padding:12px 14px 16px}.ghead .av{width:30px;height:30px;border-radius:10px}.ghead .badge{display:none}}
 
 /* wycena medium: zwijane materiały i dodatki */
@@ -255,6 +263,7 @@ body::after{content:"";position:fixed;top:0;right:0;width:420px;max-width:100%;h
 @keyframes grow{from{width:0}}
 #app>*{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
 #app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}#app>*:nth-child(n+5){animation-delay:.2s}
+#app>.tab{animation-duration:.25s;animation-delay:0s}
 
 /* komunikat */
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:14px;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;z-index:20;box-shadow:0 10px 30px rgba(15,26,43,.25)}
@@ -320,6 +329,13 @@ function toast(msg) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3500);
 }
 function setStatus(msg, err) { const s = $('#st'); if (s) { s.textContent = msg; s.className = err ? 'err' : ''; } }
+
+/* ---------- zakładki ---------- */
+const tabsHtml = list => `<nav class="tabs" aria-label="Zakładki">${list.map(([id, name], i) => `<button data-tab="${id}"${i ? '' : ' aria-current="page"'}>${name}<b class="cnt" id="${id}-cnt"></b></button>`).join('')}</nav>`;
+function showTab(id) {
+  document.querySelectorAll('.tabs [data-tab]').forEach(b => { if (b.dataset.tab === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tab').forEach(t => { t.hidden = t.id !== id; });
+}
 
 /* ---------- logowanie ---------- */
 function showLogin(msg) {
@@ -401,10 +417,9 @@ async function init() {
 }
 
 /* ---------- panel admina ---------- */
-const A = {periods: [], media: [], pid: null, mid: '', mats: [], urls: {}, sums: {}, sumErr: '', bons: {}, bonErr: '', open: new Set()};
+const A = {periods: [], media: [], pid: null, mid: '', mats: [], urls: {}, sums: {}, sumErr: '', bons: {}, bonErr: '', ms: [], msErr: '', msMonth: '', msUrls: {}, open: new Set()};
 const SUM_HINT = 'Podsumowania nie działają, bo baza nie ma jeszcze tabeli. Uruchom plik podsumowania.sql w Supabase (SQL Editor).';
 const sumMsg = e => /relation|does not exist|schema cache|Could not find|permission denied|summaries/i.test(e.message || '') ? SUM_HINT : e.message;
-const sumSaveMsg = e => /row-level|policy/i.test(e.message || '') ? 'Nie można zapisać podsumowania: okres jest już zamknięty albo brak uprawnień.' : sumMsg(e);
 const PST = {open: 'otwarty', closed: 'zamknięty', published: 'opublikowany'};
 const money = n => Number(n).toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' $';
 const safeUrl = u => /^https?:\/\//i.test(u) ? u : null;
@@ -490,22 +505,26 @@ function renderBrand() { const b = $('#abrand'); if (b && A.media.length) b.inne
 
 async function showAdmin() {
   app.innerHTML = `<header class="top"><div class="brand"><span id="abrand">${stackHtml(LOGIN_LOGOS)}</span><div><b>Panel opiekuna</b><small>${esc(me.display_name)}, administrator</small></div></div><nav><button class="ghost" id="tobon">Dodatki</button><button class="ghost" id="tomedia">Media</button><button class="ghost" id="out">Wyloguj</button></nav></header>
+    ${tabsHtml([['t-val', 'Wyceny'], ['t-sum', 'Podsumowania']])}
+    <div class="tab" id="t-val">
     <section class="card" id="pcard">Ładowanie…</section>
     <section class="card" id="sums"></section>
     <div id="mats"></div>
     <div id="bcard"><p class="mute">Ładowanie…</p></div>
     <section class="card" id="inv"></section>
-    <section class="card" id="mcard"></section>`;
+    <section class="card" id="mcard"></section>
+    </div>
+    <div class="tab" id="t-sum" hidden><p class="mute">Ładowanie…</p></div>`;
   $('#out').onclick = logout; app.onclick = adminClick; app.onchange = adminChange;
-  $('#tomedia').onclick = () => $('#mcard').scrollIntoView({behavior: 'smooth', block: 'start'});
-  $('#tobon').onclick = () => $('#bcard').scrollIntoView({behavior: 'smooth', block: 'start'});
+  $('#tomedia').onclick = () => { showTab('t-val'); $('#mcard').scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  $('#tobon').onclick = () => { showTab('t-val'); $('#bcard').scrollIntoView({behavior: 'smooth', block: 'start'}); };
   const [pr, mr] = await Promise.all([selPeriods(), selMedia()]);
   if (pr.error || mr.error) { $('#pcard').textContent = 'Nie udało się wczytać danych: ' + (pr.error || mr.error).message + '. Odśwież stronę.'; return; }
   A.periods = periodList(pr.data); A.media = mr.data;
   // domyślnie bieżący (najstarszy otwarty) okres; jeśli poprzedni jest świeżo zamknięty i czeka na wycenę, to on
   const act = activeOf(A.periods), prev = act && A.periods.find(p => p.number === act.number - 1);
   A.pid = (prev && prev.status === 'closed' && days(prev.end_date, todayPL()) <= 2 ? prev : act || A.periods[0] || {}).id;
-  renderPeriod(); renderInvForm(); renderMedia(); await loadMats(); loadInvites();
+  renderPeriod(); renderInvForm(); renderMedia(); loadAdminSums(); await loadMats(); loadInvites();
 }
 
 // Okresy są przygotowane w bazie z wyprzedzeniem. Bieżący to najstarszy otwarty: gdy go zamkniesz
@@ -531,7 +550,7 @@ function renderPeriod() {
     <div class="formrow">
       <div><label for="psel">Okres</label><select id="psel">${opts}</select></div>
       <div><label for="msel">Medium</label><select id="msel"><option value="">Wszystkie media</option>${mopts}</select></div>
-      <div><label for="dl">Termin podsumowania</label><div class="inline"><input id="dl" type="date" value="${p.valuation_deadline}"><button data-act="deadline">Zapisz termin</button></div></div>
+      <div><label for="dl">Termin wyceny</label><div class="inline"><input id="dl" type="date" value="${p.valuation_deadline}"><button data-act="deadline">Zapisz termin</button></div></div>
     </div>`;
 }
 
@@ -583,14 +602,17 @@ const grpMeta = mid => {
 const linkList = arr => (arr || []).map(u => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>` : `<span>${esc(u)}</span>`).join('');
 const thumb = (url, name) => `<div class="file"><img src="${esc(url)}" data-url="${esc(url)}" alt="${esc(name)}"><span>${esc(name)}</span></div>`;
 
-// podsumowanie medium: zawsze na samej górze rozwiniętej grupy danego medium
+const sumBody = (s, urls) => {
+  const links = linkList(s.links), files = (s.files || []).map(f => thumb(urls[f.path] || '', f.name)).join('');
+  return (s.description ? `<p class="mstext">${esc(s.description)}</p>` : '') + (links ? `<div class="links">${links}</div>` : '') + (files ? `<div class="files">${files}</div>` : '');
+};
+// dawne podsumowanie okresu (sprzed podsumowań miesięcznych): tylko do odczytu, na górze grupy medium
 function sumView(mid) {
   const s = A.sums[String(mid)];
-  if (!s) return '<div class="sumv none">Medium nie dodało podsumowania (jest opcjonalne).</div>';
+  if (!s) return '';
   const key = 's:' + mid, open = A.open.has(key);
-  const links = linkList(s.links), files = (s.files || []).map(f => thumb(A.urls[f.path] || '', f.name)).join('');
-  const body = (s.description ? `<p>${esc(s.description)}</p>` : '') + (links ? `<div class="links">${links}</div>` : '') + (files ? `<div class="files">${files}</div>` : '');
-  return `<article class="mat mitem sumv${open ? ' open' : ''}" data-key="${esc(key)}"><button class="mhead" data-tg aria-expanded="${open}"><span class="mt"><b>Podsumowanie medium</b><small>${s.author ? esc(s.author.display_name) + ', ' : ''}zapisano ${fmtTime(s.updated_at)}</small></span><i class="chev"></i></button>
+  const body = sumBody(s, A.urls);
+  return `<article class="mat mitem sumv${open ? ' open' : ''}" data-key="${esc(key)}"><button class="mhead" data-tg aria-expanded="${open}"><span class="mt"><b>Podsumowanie okresu</b><small>${s.author ? esc(s.author.display_name) + ', ' : ''}zapisano ${fmtTime(s.updated_at)}</small></span><i class="chev"></i></button>
     <div class="collapse"><div class="cwrap"><div class="cin">${body || '<p class="mute">Brak treści.</p>'}</div></div></div></article>`;
 }
 
@@ -678,6 +700,7 @@ async function saveValuation(id, card) {
 
 async function adminChange(e) {
   if (e.target.id === 'psel') { A.pid = e.target.value; A.open = new Set(); renderPeriod(); await loadMats(); }
+  if (e.target.id === 'mssel') { A.msMonth = e.target.value; renderAdminSums(); }
   if (e.target.id === 'msel') { A.mid = e.target.value; if (A.mid) { A.open.add('g:' + A.mid); A.open.add('b:' + A.mid); } renderMats(); renderBonuses(); }
 }
 
@@ -685,8 +708,10 @@ async function adminClick(e) {
   const tg = e.target.closest('[data-tg]'); if (tg) return toggleKey(tg.parentElement);
   const img = e.target.closest('img[data-url]');
   if (img && img.dataset.url) return window.open(img.dataset.url, '_blank', 'noopener');
+  const tab = e.target.closest('[data-tab]'); if (tab) return showTab(tab.dataset.tab);
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act, p = curPeriod();
+  if (act === 'msaccept' || act === 'msreturn') return decideSum(b, act === 'msaccept');
   if (act === 'toggleall') return toggleAll();
   if (act === 'save') return saveValuation(b.dataset.id, b.closest('[data-card]'));
   if (act === 'badd') return addBonus(b);
@@ -697,7 +722,7 @@ async function adminClick(e) {
   if (act === 'unpublish') { if (confirm('Cofnąć publikację? Media przestaną widzieć kwoty z okresu ' + p.number + '.')) setPeriodStatus('closed', 'Publikacja cofnięta.'); }
   if (act === 'publish') {
     const un = A.mats.filter(m => !valOf(m)).length;
-    if (confirm('Opublikować wyceny okresu ' + p.number + '? Media zobaczą swoje kwoty, a okres będzie traktowany jako zamknięty (nie będą mogły już dodawać ani zmieniać materiałów i podsumowania).' + (un ? '\n\nUwaga: ' + un + ' materiałów nie ma jeszcze wyceny.' : ''))) setPeriodStatus('published', 'Wycena opublikowana.');
+    if (confirm('Opublikować wyceny okresu ' + p.number + '? Media zobaczą swoje kwoty, a okres będzie traktowany jako zamknięty (nie będą mogły już dodawać ani zmieniać materiałów).' + (un ? '\n\nUwaga: ' + un + ' materiałów nie ma jeszcze wyceny.' : ''))) setPeriodStatus('published', 'Wycena opublikowana.');
   }
   if (act === 'deadline') {
     const d = $('#dl').value; if (!d) return toast('Wybierz datę.');
@@ -785,7 +810,7 @@ async function mediaClick(e) {
       const r = await sb.from('media').insert({name, slug, avatar_url: av}).select('id,name,slug,avatar_url').single();
       if (r.error) return toast(dbMsg(r.error));
       A.media.push(r.data); A.media.sort((a, c) => a.name.localeCompare(c.name, 'pl'));
-      renderInvForm(); renderPeriod(); renderMedia(); renderBonuses(); toast('Medium dodane.');
+      renderInvForm(); renderPeriod(); renderMedia(); renderBonuses(); renderAdminSums(); toast('Medium dodane.');
     } catch (x) { toast(x.message); } finally { b.disabled = false; }
   }
   if (k === 'rmlogo') {
@@ -808,12 +833,13 @@ async function mediaClick(e) {
     const fr = await sb.from('material_files').select('storage_path').eq('media_id', m.id);
     const paths = (fr.data || []).map(x => x.storage_path);
     const sf = await sb.from('summaries').select('files').eq('media_id', m.id);
-    (sf.data || []).forEach(s => (s.files || []).forEach(f => paths.push(f.path)));
+    const mf = await sb.from('monthly_summaries').select('files').eq('media_id', m.id);
+    [...(sf.data || []), ...(mf.data || [])].forEach(s => (s.files || []).forEach(f => paths.push(f.path)));
     const r = await sb.rpc('delete_media', {p_id: String(m.id)});
     if (r.error) return toast('Nie udało się usunąć: ' + dbMsg(r.error));
     for (let i = 0; i < paths.length; i += 100) { try { await sb.storage.from('materials').remove(paths.slice(i, i + 100)); } catch (x) {} }
     A.media = A.media.filter(x => x.id !== m.id); if (A.mid === m.id) A.mid = '';
-    renderInvForm(); renderPeriod(); renderMedia(); await loadMats(); loadInvites(); toast('Medium usunięte.');
+    renderInvForm(); renderPeriod(); renderMedia(); loadAdminSums(); await loadMats(); loadInvites(); toast('Medium usunięte.');
   }
 }
 
@@ -854,9 +880,92 @@ async function loadInvites() {
   box.innerHTML = data.length ? `<table class="t"><tr><th>Medium</th><th>Rola</th><th>Notatka</th><th>Stan</th><th></th></tr>${data.map(row).join('')}</table>` : '<p class="mute">Brak zaproszeń.</p>';
 }
 
+/* ---------- podsumowania miesięczne: wspólne ---------- */
+// Jedno na medium w miesiącu. Po końcu miesiąca blokuje się i czeka na opiekuna; następne otwiera się po przyjęciu.
+// Tych zasad pilnuje baza (podsumowania_miesieczne.sql), strona tylko pokazuje stan.
+const MS_START = '2027-01-01';
+const MS_COLS = 'id,media_id,month,description,links,files,rev,updated_at,returned_at,return_note,resent_at,accepted_at,author:profiles!author_id(display_name)';
+const MS_HINT = 'Podsumowania miesięczne nie działają, bo baza nie ma jeszcze tabeli. Uruchom plik podsumowania_miesieczne.sql w Supabase (SQL Editor).';
+const msMsg = e => /schema cache|Could not find|does not exist|permission denied/i.test(e.message || '') ? MS_HINT
+  : /row-level|policy/i.test(e.message || '') ? 'To podsumowanie jest już zamknięte. Odśwież stronę.' : e.message;
+const msOf = d => { const m = d.slice(0, 8) + '01'; return m < MS_START ? MS_START : m; };
+const msCur = () => msOf(todayPL());
+const msShift = (m, n) => { const [y, k] = m.split('-').map(Number), d = new Date(Date.UTC(y, k - 1 + n, 1)); return d.toISOString().slice(0, 10); };
+const msName = m => new Date(m + 'T00:00:00').toLocaleDateString('pl-PL', {month: 'long', year: 'numeric'});
+const msLastDay = m => { const [y, k] = m.split('-').map(Number); return fmtDate(new Date(Date.UTC(y, k, 0)).toISOString().slice(0, 10)); };
+const msState = r => r.accepted_at ? 'accepted' : r.returned_at ? 'returned' : 'waiting';
+const MS_BADGE = {accepted: '<span class="badge ok">przyjęte</span>', returned: '<span class="badge warn">do poprawy</span>', waiting: '<span class="badge cur">czeka na przyjęcie</span>'};
+async function msUrls(rows) {
+  const paths = rows.flatMap(r => (r.files || []).map(f => f.path)), urls = {};
+  if (paths.length) {
+    const r = await sb.storage.from('materials').createSignedUrls(paths, 3600);
+    (r.data || []).forEach(d => { if (d.signedUrl) urls[d.path] = d.signedUrl; });
+  }
+  return urls;
+}
+
+/* ---------- podsumowania miesięczne: panel admina ---------- */
+const msWaiting = m => A.ms.filter(r => msState(r) === 'waiting' && (!m || r.month === m)).length;
+const msMonths = () => { const out = []; for (let m = msShift(msCur(), -1); m >= MS_START; m = msShift(m, -1)) out.push(m); return out; };
+const msOptions = () => msMonths().map(m => { const n = msWaiting(m); return `<option value="${m}"${m === A.msMonth ? ' selected' : ''}>${esc(msName(m))}${n ? ' (czeka: ' + n + ')' : ''}</option>`; }).join('');
+const msCount = () => { $('#t-sum-cnt').textContent = msWaiting() || ''; };
+
+async function loadAdminSums() {
+  const r = await sb.from('monthly_summaries').select(MS_COLS).lt('month', msCur()).order('month');
+  if (!$('#t-sum')) return;
+  A.msErr = r.error ? msMsg(r.error) : ''; A.ms = r.data || [];
+  const wait = A.ms.find(x => msState(x) === 'waiting'); // najstarsze czekające
+  if (!A.msMonth) A.msMonth = wait ? wait.month : msShift(msCur(), -1);
+  msCount(); renderAdminSums();
+}
+function msGrp(med) {
+  const r = A.ms.find(x => x.month === A.msMonth && String(x.media_id) === String(med.id));
+  if (!r) {
+    // medium mogło nie mieć gdzie pisać, bo jego wcześniejsze podsumowanie wciąż czekało
+    const held = A.ms.some(x => String(x.media_id) === String(med.id) && x.month < A.msMonth && (!x.accepted_at || msOf(new Date(x.accepted_at).toLocaleDateString('sv-SE', {timeZone: 'Europe/Warsaw'})) > A.msMonth));
+    return `<section class="card grp"><div class="ghead">${avHtml(med)}<span class="gt"><b>${esc(med.name)}</b><small>${held ? 'nie mogło pisać, bo wcześniejsze podsumowanie nie było przyjęte' : 'nic nie napisało'}</small></span><span class="badge">brak</span></div></section>`;
+  }
+  const st = msState(r), key = 'ms:' + r.id, open = A.open.has(key);
+  const meta = (r.author ? r.author.display_name + ', ' : '') + (st === 'accepted' ? 'przyjęte ' + fmtTime(r.accepted_at) : st === 'returned' ? 'odesłane ' + fmtTime(r.returned_at) : r.resent_at ? 'poprawione ' + fmtTime(r.resent_at) : 'zapisano ' + fmtTime(r.updated_at));
+  const note = r.return_note ? `<div class="msnote"><b>Twoje uwagi</b><p>${esc(r.return_note)}</p></div>` : '';
+  const act = st === 'waiting' ? `<div class="msact"><label for="n-${r.id}">Uwagi dla medium (gdy odsyłasz do poprawy)</label><textarea id="n-${r.id}" data-msnote style="min-height:64px" maxlength="2000"></textarea>
+      <div class="actions"><button class="pri" data-act="msaccept">Przyjmij</button><button data-act="msreturn">Odeślij do poprawy</button></div></div>`
+    : st === 'returned' ? '<p class="mute">Medium jeszcze nie wysłało poprawionej wersji.</p><div class="msact"><div class="actions"><button data-act="msaccept">Przyjmij bez czekania na poprawki</button></div></div>' : '';
+  return `<section class="card grp${open ? ' open' : ''}" data-key="${esc(key)}" data-ms="${esc(r.id)}">
+    <button class="ghead" data-tg aria-expanded="${open}">${avHtml(med)}<span class="gt"><b>${esc(med.name)}</b><small>${esc(meta)}</small></span>${MS_BADGE[st]}<i class="chev"></i></button>
+    <div class="collapse"><div class="cwrap"><div class="cin">${note}${sumBody(r, A.msUrls)}${act}</div></div></div></section>`;
+}
+async function renderAdminSums() {
+  const box = $('#t-sum'); if (!box) return;
+  const top = body => `<section class="card"><h2>Podsumowania</h2>${body}</section>`;
+  if (A.msErr) { box.innerHTML = top(`<p class="err-msg">${esc(A.msErr)}</p>`); return; }
+  if (!msMonths().length) { box.innerHTML = top(`<p class="mute">Media piszą teraz pierwsze podsumowania, za ${esc(msName(msCur()))}. Trafią tutaj ${fmtDate(msShift(msCur(), 1))}.</p>`); return; }
+  const month = A.msMonth, urls = await msUrls(A.ms.filter(r => r.month === month));
+  if (month !== A.msMonth) return;
+  A.msUrls = urls;
+  box.innerHTML = top(`<p class="mute">Nowe podsumowanie otwiera się medium dopiero, gdy przyjmiesz poprzednie.</p><label for="mssel">Miesiąc</label><select id="mssel" style="max-width:340px">${msOptions()}</select>`)
+    + `<div class="mslist">${A.media.map(msGrp).join('')}</div>`;
+}
+async function decideSum(b, accept) {
+  const sec = b.closest('[data-ms]'), r = A.ms.find(x => x.id === sec.dataset.ms), med = mediaOf(r), note = sec.querySelector('[data-msnote]');
+  if (accept && !confirm('Przyjąć podsumowanie: ' + med.name + ', ' + msName(r.month) + '? Medium od razu dostanie nowe, za ' + msName(msCur()) + '. Nie da się tego cofnąć.')) return;
+  if (!accept && !note.value.trim()) { toast('Napisz, co medium ma poprawić.'); return note.focus(); }
+  b.disabled = true;
+  const {data, error} = accept ? await sb.rpc('accept_monthly_summary', {p_id: r.id}) : await sb.rpc('return_monthly_summary', {p_id: r.id, p_note: note.value.trim()});
+  if (error) { b.disabled = false; return toast(msMsg(error)); }
+  Object.assign(r, data); // autor zostaje z poprzedniego odczytu
+  sec.outerHTML = msGrp(med); $('#mssel').innerHTML = msOptions(); msCount();
+  toast(accept ? 'Podsumowanie przyjęte.' : 'Odesłane do poprawy.');
+}
+
 /* ---------- widok medium ---------- */
+const viewClick = e => {
+  const tab = e.target.closest('[data-tab]'); if (tab) return showTab(tab.dataset.tab);
+  const tg = e.target.closest('[data-tg]'); if (tg) return toggleKey(tg.parentElement);
+  const img = e.target.closest('img[data-url]'); if (img && img.dataset.url) window.open(img.dataset.url, '_blank', 'noopener');
+};
 function showApp() {
-  app.onclick = null; app.onchange = null;
+  app.onclick = viewClick; app.onchange = null;
   let banner = '<section class="period"><div class="big">Brak aktywnego okresu</div></section>';
   if (period) {
     const span = days(period.start_date, period.end_date); // długość okresu w dniach kalendarzowych
@@ -872,10 +981,10 @@ function showApp() {
   app.innerHTML = `
   <header class="top"><div class="brand">${avHtml(me.media)}<div><b>${esc(me.media.name)}</b><small>${esc(me.display_name)}, ${me.role === 'leader' ? 'lider' : 'pomocnik'}</small></div></div>
     <nav><button class="ghost" id="arch" aria-label="Wyceny"><span class="bell" id="bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="bcount">0</b></span>Wyceny</button><button class="ghost" id="out">Wyloguj</button></nav></header>
+  ${tabsHtml([['t-mat', 'Materiały'], ['t-sum', 'Podsumowanie']])}
+  <div class="tab" id="t-mat">
   ${banner}
   <div class="grid">
-    <div class="col">
-    ${period ? sumHtml() : ''}
     <section class="card">
       <h2 id="mode">Nowy materiał</h2>
       <label for="ti">Tytuł</label><input id="ti" type="text" maxlength="200">
@@ -892,12 +1001,13 @@ function showApp() {
         <span id="st" aria-live="polite"></span>
       </div>
     </section>
-    </div>
     <aside class="card">
       <h3>Moje szkice</h3><ul class="list" id="drafts"></ul>
       <h3 style="margin-top:22px">Wysłane w tym okresie</h3><ul class="list" id="sent"></ul>
     </aside>
-  </div>`;
+  </div>
+  </div>
+  <div class="tab" id="t-sum" hidden><p class="mute">Ładowanie…</p></div>`;
   $('#out').onclick = logout;
   $('#arch').onclick = async () => { markSeen(); await persistSafe(); showArchive(); };
   $('#arch').addEventListener('mouseenter', markSeen);
@@ -911,131 +1021,146 @@ function showApp() {
     const b = e.target.closest('button[data-id]'); if (!b) return;
     await persistSafe(); lsClear(); openMaterial(b.dataset.id);
   };
-  if (period) initSummary();
+  loadMonthly();
   loadNotif();
 }
 
-/* ---------- podsumowanie okresu (opcjonalne, jedno na medium w okresie) ---------- */
-let S = {id: null, files: []};
-const SLS = () => 'sum:' + me.id + ':' + period.id;
-const sumLinks = () => $('#sl').value.split('\n').map(x => x.trim()).filter(Boolean);
+/* ---------- podsumowanie miesiąca (opcjonalne, jedno na medium w miesiącu) ---------- */
+let S = {id: null, month: '', rev: 0, files: [], returned: false, conflict: false}, sumTimer = null, sumQueue = Promise.resolve();
+const SLS = () => 'msum:' + me.id + ':' + S.month;
+const splitLinks = t => t.split('\n').map(x => x.trim()).filter(Boolean);
 const cleanFiles = () => S.files.map(({path, name, size}) => ({path, name, size}));
+const sumStash = () => { try { localStorage.setItem(SLS(), JSON.stringify({d: $('#sd').value, l: $('#sl').value, rev: S.rev})); } catch (e) {} };
+const nowHM = () => new Date().toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
 function setSStatus(msg, err) { const s = $('#sst'); if (s) { s.textContent = msg; s.className = err ? 'err' : ''; } }
-function sumBadge(state) {
+function sumBadge() {
   const b = $('#sumbadge'); if (!b) return;
-  const t = state || (S.id ? 'zapisane' : 'nie dodano');
-  b.textContent = t; b.className = 'badge' + (t === 'zapisane' ? ' ok' : t === 'niedostępne' ? ' warn' : '');
+  b.textContent = S.returned ? 'do poprawy' : S.id ? 'zapisane' : 'nie dodano';
+  b.className = 'badge' + (S.returned ? ' warn' : S.id ? ' ok' : '');
 }
-function sumHtml() {
-  return `<details class="card sumbox" id="sumbox">
-    <summary><span class="tt"><b>Podsumowanie okresu</b><small>Opcjonalne. Opisz osiągnięcia i wszystko, co ma wpłynąć na wycenę.</small></span><span class="chip off">opcjonalne</span><span class="badge" id="sumbadge">nie dodano</span></summary>
-    <div class="sumbody">
-      <p>Podsumowanie jest <b>opcjonalne</b>. Wypisz tu wszystko, co powinno zostać wzięte pod uwagę:</p>
-      <ul class="tips">
-        <li>osiągnięcia i wyniki z tego okresu</li>
-        <li>największe projekty, akcje i wydarzenia, które zrobiło medium</li>
-        <li>pracę, której nie widać w pojedynczych materiałach: organizację, współprace, moderację, rozwój</li>
-        <li>kontekst, który wpływa na ocenę: utrudnienia, nietypowe okoliczności, plany na kolejny okres</li>
-      </ul>
-      <small class="mute">Nie musi być długie, ważne żeby było konkretne.</small>
-      <label for="sd">Podsumowanie</label>
-      <textarea id="sd" style="min-height:170px" placeholder="Np. najważniejsze osiągnięcia, wyniki i zasięgi, kto co zrobił, na co zwrócić uwagę przy wycenie…"></textarea>
-      <label for="sl">Linki do screenów (opcjonalnie)</label>
-      <textarea id="sl" style="min-height:64px" placeholder="https://... (każdy w nowej linii)"></textarea>
-      <label for="sf">Screeny (opcjonalnie, do ${MAX_MB} MB)</label>
-      <input id="sf" type="file" accept="image/*" multiple>
-      <small class="hint">Screena możesz też wkleić skrótem Ctrl + V.</small>
-      <div class="files" id="sfiles"></div>
-      <div class="actions"><button class="pri" id="ssave">Zapisz podsumowanie</button><span id="sst" aria-live="polite"></span></div>
-    </div></details>`;
+function sumForm(row) {
+  return `<section class="card msum">
+    <div class="head"><div><h2>Podsumowanie za ${esc(msName(S.month))}</h2><p class="mute">${S.returned
+      ? 'Opiekun odesłał je do poprawy. Popraw treść i wyślij ponownie. Nowe podsumowanie otworzy się po przyjęciu tego.'
+      : 'Możesz je zmieniać do ' + msLastDay(S.month) + ' włącznie. Potem ostatnia zapisana wersja sama trafi do opiekuna.'}</p></div><span class="badge" id="sumbadge"></span></div>
+    ${S.returned ? `<div class="msnote"><b>Uwagi opiekuna</b><p>${esc(row.return_note)}</p></div>` : `<p>Podsumowanie jest <b>opcjonalne</b>. Wypisz tu wszystko, co powinno zostać wzięte pod uwagę:</p>
+    <ul class="tips">
+      <li>osiągnięcia i wyniki z tego miesiąca</li>
+      <li>największe projekty, akcje i wydarzenia, które zrobiło medium</li>
+      <li>pracę, której nie widać w pojedynczych materiałach: organizację, współprace, moderację, rozwój</li>
+      <li>kontekst, który wpływa na ocenę: utrudnienia, nietypowe okoliczności, plany na kolejny miesiąc</li>
+    </ul>`}
+    <label for="sd">Podsumowanie</label>
+    <textarea id="sd" style="min-height:220px" placeholder="Np. najważniejsze osiągnięcia, wyniki i zasięgi, kto co zrobił, na co zwrócić uwagę…"></textarea>
+    <label for="sl">Linki do screenów (opcjonalnie)</label>
+    <textarea id="sl" style="min-height:64px" placeholder="https://... (każdy w nowej linii)"></textarea>
+    <label for="sf">Screeny (opcjonalnie, do ${MAX_MB} MB)</label>
+    <input id="sf" type="file" accept="image/*" multiple>
+    <small class="hint">Screena możesz też wkleić skrótem Ctrl + V.</small>
+    <div class="files" id="sfiles"></div>
+    <div class="actions">${S.returned ? '<button class="pri" id="ssend">Wyślij ponownie</button><button id="ssave">Zapisz podsumowanie</button>' : '<button class="pri" id="ssave">Zapisz podsumowanie</button>'}<span id="sst" aria-live="polite"></span></div>
+  </section>`;
 }
-function initSummary() {
-  S = {id: null, files: []};
-  ['#sd', '#sl'].forEach(s => $(s).addEventListener('input', () => {
-    try { localStorage.setItem(SLS(), JSON.stringify({d: $('#sd').value, l: $('#sl').value})); } catch (e) {}
-    setSStatus('Niezapisane zmiany…');
-  }));
-  $('#ssave').onclick = () => saveSummary();
-  $('#sf').onchange = e => { addSumFiles([...e.target.files]); e.target.value = ''; };
-  loadSummary();
+async function loadMonthly() {
+  const r = await sb.from('monthly_summaries').select(MS_COLS).eq('media_id', me.media_id).order('month', {ascending: false}).limit(13);
+  const box = $('#t-sum'); if (!box) return;
+  if (r.error) { box.innerHTML = `<section class="card"><h2>Podsumowanie miesiąca</h2><p class="err-msg">${esc(msMsg(r.error))}</p></section>`; return; }
+  const now = msCur(), held = r.data.find(x => !x.accepted_at && x.month < now), row = held || r.data.find(x => x.month === now);
+  S = {id: row ? row.id : null, month: held ? held.month : now, rev: row ? row.rev : 0, files: row ? row.files : [], returned: !!(held && held.returned_at), conflict: false};
+  const done = r.data.filter(x => x.accepted_at), waiting = held && !S.returned;
+  const urls = await msUrls(waiting ? [held, ...done] : done);
+  if (!$('#t-sum')) return;
+  $('#t-sum-cnt').textContent = S.returned ? '!' : '';
+  box.innerHTML = (waiting
+    ? `<section class="card msum"><div class="head"><div><h2>Podsumowanie za ${esc(msName(held.month))}</h2><p class="mute">Wysłane do opiekuna. Nowe podsumowanie otworzy się, gdy opiekun przyjmie to.</p></div>${MS_BADGE.waiting}</div>${sumBody(held, urls)}</section>`
+    : sumForm(row))
+    + (done.length ? `<section class="card msum"><h3>Przyjęte podsumowania</h3><div class="mlist">${done.map(x => `<article class="mitem" data-key="md:${esc(x.id)}"><button class="mhead" data-tg aria-expanded="false"><span class="mt"><b>${esc(msName(x.month))}</b><small>przyjęte ${fmtTime(x.accepted_at)}</small></span><i class="chev"></i></button>
+      <div class="collapse"><div class="cwrap"><div class="cin">${sumBody(x, urls)}</div></div></div></article>`).join('')}</div></section>` : '');
+  if (!waiting) initSumForm(row);
 }
-async function loadSummary() {
-  const r = await sb.from('summaries').select('id,description,links,files').eq('media_id', me.media_id).eq('period_id', period.id).maybeSingle();
-  if (r.error) {
-    sumBadge('niedostępne'); setSStatus(sumMsg(r.error), true);
-    ['#ssave', '#sf', '#sd', '#sl'].forEach(s => { $(s).disabled = true; });
-    return;
-  }
-  const d = r.data;
-  S = {id: d ? d.id : null, files: d ? (d.files || []) : []};
-  $('#sd').value = d ? d.description : ''; $('#sl').value = d ? (d.links || []).join('\n') : '';
+function initSumForm(row) {
+  $('#sd').value = row ? row.description : ''; $('#sl').value = row ? row.links.join('\n') : '';
   sumBadge(); renderSumFiles();
-  try {
-    const b = JSON.parse(localStorage.getItem(SLS()));
-    if (b && (b.d !== $('#sd').value || b.l !== $('#sl').value)) {
-      $('#sd').value = b.d; $('#sl').value = b.l; $('#sumbox').open = true;
-      setSStatus('Przywrócono niezapisany tekst. Kliknij „Zapisz podsumowanie”.');
-    }
-  } catch (e) {}
+  ['#sd', '#sl'].forEach(s => $(s).addEventListener('input', onSumInput));
+  $('#ssave').onclick = () => saveMonthly('manual');
+  if ($('#ssend')) $('#ssend').onclick = () => saveMonthly('send');
+  $('#sf').onchange = e => { addSumFiles([...e.target.files]); e.target.value = ''; };
+  let b = null; try { b = JSON.parse(localStorage.getItem(SLS())); } catch (e) {}
+  if (!b || (b.d === $('#sd').value && b.l === $('#sl').value)) return;
+  if (b.rev === S.rev) { $('#sd').value = b.d; $('#sl').value = b.l; onSumInput(); }
+  else sumMerge(row || {id: null, rev: 0, description: '', links: [], files: []}, b.d, b.l);
 }
-// forFiles: zapis potrzebny tylko po to, żeby istniał wiersz, do którego dopinamy screeny
-async function saveSummary(forFiles) {
-  const description = $('#sd').value.trim(), links = sumLinks();
-  if (!description && !links.length && !S.files.length && !forFiles) {
-    if (!S.id) { toast('Wpisz opis podsumowania.'); return false; }
+function onSumInput() {
+  sumStash(); setSStatus('Niezapisane zmiany…');
+  clearTimeout(sumTimer); sumTimer = setTimeout(() => saveMonthly('auto'), 1200);
+}
+const flushSum = async () => { if (sumTimer) await saveMonthly('auto'); };
+// ktoś inny z medium zapisał nowszą wersję: obie trafiają do pola, żeby żadna nie przepadła
+function sumMerge(row, d, l) {
+  const mine = d.trim(), theirs = row.description;
+  $('#sd').value = !mine || theirs.includes(mine) ? theirs : mine.includes(theirs) ? mine : theirs + '\n\n--- Twoja niezapisana wersja ---\n\n' + mine;
+  $('#sl').value = [...new Set([...row.links, ...splitLinks(l)])].join('\n');
+  S.id = row.id; S.rev = row.rev; S.conflict = false;
+  S.files = row.files.concat(S.files.filter(f => !row.files.some(x => x.path === f.path)));
+  sumStash(); sumBadge(); renderSumFiles();
+  setSStatus('Ktoś z medium zapisał inną wersję. Obie są teraz w polu: sprawdź treść i zapisz.', true);
+}
+// how: auto (w trakcie pisania), files (zmiana screenów), manual (przycisk), send (ponowne wysłanie po poprawkach)
+const saveMonthly = how => { clearTimeout(sumTimer); sumTimer = null; return sumQueue = sumQueue.then(() => doSaveMonthly(how)).catch(e => { setSStatus('Nie udało się zapisać: ' + e.message, true); return false; }); };
+async function doSaveMonthly(how) {
+  if (!$('#sd') || (how === 'auto' && S.conflict)) return false;
+  const d = $('#sd').value, l = $('#sl').value, links = splitLinks(l);
+  if (!d.trim() && !links.length && !S.files.length && how !== 'files') {
+    if (how === 'auto') return false; // samo wyczyszczenie pól niczego jeszcze nie kasuje
+    if (S.returned || !S.id) { toast('Wpisz treść podsumowania.'); return false; }
     if (!confirm('Pola są puste. Usunąć zapisane podsumowanie?')) return false;
-    const r = await sb.from('summaries').delete().eq('id', S.id).select('id');
-    if (r.error) { toast(sumSaveMsg(r.error)); return false; }
-    if (!r.data.length) { toast(sumSaveMsg({message: 'row-level policy'})); return false; }
-    S = {id: null, files: []}; try { localStorage.removeItem(SLS()); } catch (e) {}
-    sumBadge(); setSStatus('Podsumowanie usunięte.'); return true;
   }
-  const btn = $('#ssave'); btn.disabled = true;
-  try {
-    const {data, error} = await sb.from('summaries').upsert(
-      {media_id: me.media_id, period_id: period.id, author_id: me.id, description, links, files: cleanFiles(), updated_at: new Date().toISOString()},
-      {onConflict: 'media_id,period_id'}).select('id').single();
-    if (error) { setSStatus(sumSaveMsg(error), true); toast(sumSaveMsg(error)); return false; }
-    S.id = data.id; try { localStorage.removeItem(SLS()); } catch (e) {}
-    sumBadge(); setSStatus('Zapisano ' + new Date().toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'}));
-    if (!forFiles) toast('Podsumowanie zapisane.');
-    return true;
-  } finally { btn.disabled = false; }
+  setSStatus('Zapisywanie…');
+  const {data, error} = await sb.rpc('save_monthly_summary', {p_month: S.month, p_rev: S.rev, p_description: d.trim(), p_links: links, p_files: cleanFiles(), p_send: how === 'send'});
+  if (!$('#sd')) return !error;
+  if (error && error.code === 'MS409') {
+    if (how === 'manual' || how === 'send') {
+      const r = await sb.from('monthly_summaries').select(MS_COLS).eq('media_id', me.media_id).eq('month', S.month).maybeSingle();
+      if (r.data) { sumMerge(r.data, $('#sd').value, $('#sl').value); return false; }
+    }
+    S.conflict = true; setSStatus('Ktoś z medium zapisał inną wersję. Kliknij „Zapisz podsumowanie”, żeby połączyć obie.', true);
+    return false;
+  }
+  if (error) { setSStatus(msMsg(error), true); if (how !== 'auto') toast(msMsg(error)); return false; }
+  S.id = data && data.id ? data.id : null; S.rev = S.id ? data.rev : 0;
+  sumBadge();
+  if ($('#sd').value !== d || $('#sl').value !== l) { sumStash(); setSStatus('Niezapisane zmiany…'); }
+  else { try { localStorage.removeItem(SLS()); } catch (e) {} setSStatus(S.id ? 'Zapisano ' + nowHM() : 'Podsumowanie usunięte.'); }
+  if (how === 'manual' && S.id) toast('Podsumowanie zapisane.');
+  if (how === 'send') { toast('Wysłano ponownie do opiekuna.'); await loadMonthly(); }
+  return true;
 }
 async function addSumFiles(list) {
-  if (!list.length || !(await saveSummary(true))) return;
-  let added = false;
+  const month = S.month; let added = false;
   for (const f of list) {
     if (f.size > MAX_MB * 1048576) { toast(f.name + ' jest większy niż ' + MAX_MB + ' MB.'); continue; }
     setSStatus('Wysyłanie: ' + f.name + '…');
-    const path = `${me.media_id}/summary/${period.id}/${Date.now()}_${f.name.replace(/[^\w.-]/g, '_')}`;
+    const path = `${me.media_id}/monthly/${month.slice(0, 7)}/${Date.now()}_${f.name.replace(/[^\w.-]/g, '_')}`;
     const up = await sb.storage.from('materials').upload(path, f, {contentType: f.type});
-    if (up.error) { toast('Błąd pliku ' + f.name + ': ' + up.error.message); continue; }
-    S.files.push({path, name: f.name, size: f.size}); added = true;
+    if (up.error) { toast('Błąd pliku ' + f.name + ': ' + msMsg(up.error)); continue; }
+    S.files = S.files.concat({path, name: f.name, size: f.size}); added = true;
   }
   if (!added) return setSStatus('');
-  const {error} = await sb.from('summaries').update({files: cleanFiles(), updated_at: new Date().toISOString()}).eq('id', S.id);
-  if (error) return setSStatus('Nie udało się zapisać screenów: ' + sumSaveMsg(error), true);
-  renderSumFiles(); setSStatus('Screen dodany');
+  renderSumFiles(); await saveMonthly('files');
 }
 async function renderSumFiles() {
-  const box = $('#sfiles'), files = S.files;
-  const need = files.filter(f => !f.url).map(f => f.path);
-  if (need.length) {
-    const {data} = await sb.storage.from('materials').createSignedUrls(need, 3600);
-    (data || []).forEach(d => { const f = files.find(x => x.path === d.path); if (f) f.url = d.signedUrl; });
-  }
-  if (files !== S.files) return;
-  box.innerHTML = files.map((f, i) => `<div class="file"><img src="${esc(f.url || '')}" alt="${esc(f.name)}" data-i="${i}"><span>${esc(f.name)}</span><button data-rm="${i}" aria-label="Usuń plik ${esc(f.name)}">×</button></div>`).join('');
+  const box = $('#sfiles'), files = S.files, need = files.filter(f => !f.url);
+  if (need.length) { const urls = await msUrls([{files: need}]); need.forEach(f => { f.url = urls[f.path]; }); }
+  if (files !== S.files || !box.isConnected) return;
+  box.innerHTML = files.map((f, i) => `<div class="file"><img src="${esc(f.url || '')}" data-url="${esc(f.url || '')}" alt="${esc(f.name)}"><span>${esc(f.name)}</span><button data-rm="${i}" aria-label="Usuń plik ${esc(f.name)}">×</button></div>`).join('');
   box.onclick = async e => {
-    const im = e.target.closest('img[data-i]'); if (im) return window.open(files[im.dataset.i].url, '_blank', 'noopener');
     const b = e.target.closest('button[data-rm]'); if (!b) return;
-    const f = files[b.dataset.rm];
-    await sb.storage.from('materials').remove([f.path]);
+    const f = files[b.dataset.rm]; b.disabled = true;
     S.files = S.files.filter(x => x.path !== f.path);
-    const {error} = await sb.from('summaries').update({files: cleanFiles(), updated_at: new Date().toISOString()}).eq('id', S.id);
-    if (error) toast(sumSaveMsg(error));
-    renderSumFiles();
+    // plik kasujemy dopiero, gdy podsumowanie już go nie używa
+    if (await saveMonthly('files')) await sb.storage.from('materials').remove([f.path]);
+    else if (!S.files.some(x => x.path === f.path)) S.files = S.files.concat(f);
+    if ($('#sfiles')) renderSumFiles();
   };
 }
 
@@ -1097,11 +1222,7 @@ async function showArchive() {
   app.innerHTML = `<header class="top"><div class="brand">${avHtml(me.media)}<div><b>Wyceny</b><small>${esc(me.media.name)}</small></div></div><nav><button class="ghost" id="back">Wróć do materiałów</button><button class="ghost" id="out">Wyloguj</button></nav></header>
     <div id="arc"><p class="mute">Ładowanie…</p></div>`;
   $('#out').onclick = logout; $('#back').onclick = () => init();
-  app.onchange = null;
-  app.onclick = e => {
-    const tg = e.target.closest('[data-tg]'); if (tg) return toggleKey(tg.parentElement);
-    const img = e.target.closest('img[data-url]'); if (img && img.dataset.url) window.open(img.dataset.url, '_blank', 'noopener');
-  };
+  app.onchange = null; app.onclick = viewClick;
   const fail = m => { $('#arc').innerHTML = `<div class="card"><p class="err-msg">Nie udało się wczytać archiwum: ${esc(m)}. Odśwież stronę.</p></div>`; };
   const pr = await sb.from('periods').select('id,number,start_date,end_date').eq('status', 'published').order('number', {ascending: false}).limit(5);
   if (pr.error) return fail(pr.error.message);
@@ -1181,7 +1302,7 @@ async function persist(force) {
   saving = true;
   try { await doSave(force); } finally { saving = false; }
 }
-const persistSafe = async () => { if (cur && cur.status === 'draft' && $('#ti')) { collect(); await persist(); } };
+const persistSafe = async () => { await flushSum(); if (cur && cur.status === 'draft' && $('#ti')) { collect(); await persist(); } };
 async function doSave(force) {
   collect();
   if (cur.status !== 'draft') return;
@@ -1239,11 +1360,12 @@ async function renderFiles() {
   };
 }
 document.addEventListener('paste', e => {
-  if (!cur || !$('#ti') || !e.clipboardData) return;
+  const sum = $('#t-sum'), inSum = sum && !sum.hidden;
+  if (!e.clipboardData || (inSum ? !$('#sf') : !cur || !$('#ti'))) return;
   const imgs = [...e.clipboardData.files].filter(f => f.type.startsWith('image/'));
   if (!imgs.length) return;
   e.preventDefault();
-  if (e.target.closest && e.target.closest('#sumbox')) { if (!$('#sf').disabled) addSumFiles(imgs); } else addFiles(imgs);
+  if (inSum) addSumFiles(imgs); else addFiles(imgs);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) persistSafe(); });
 
