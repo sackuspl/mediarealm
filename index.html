@@ -709,7 +709,7 @@ async function adminClick(e) {
   const tg = e.target.closest('[data-tg]'); if (tg) return toggleKey(tg.parentElement);
   const img = e.target.closest('img[data-url]');
   if (img && img.dataset.url) return window.open(img.dataset.url, '_blank', 'noopener');
-  const tab = e.target.closest('[data-tab]'); if (tab) return showTab(tab.dataset.tab);
+  const tab = e.target.closest('[data-tab]'); if (tab) { showTab(tab.dataset.tab); if (tab.dataset.tab === 't-sum') loadAdminSums(true); return; }
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act, p = curPeriod();
   if (act === 'msaccept' || act === 'msreturn') return decideSum(b, act === 'msaccept');
@@ -882,7 +882,7 @@ async function loadInvites() {
 }
 
 /* ---------- podsumowania miesięczne: wspólne ---------- */
-// Jedno na medium w miesiącu. Po końcu miesiąca blokuje się i czeka na opiekuna; następne otwiera się po przyjęciu.
+// Jedno na medium w miesiącu. Opiekun widzi zapisaną wersję od razu. Po końcu miesiąca blokuje się i czeka na opiekuna; następne otwiera się po przyjęciu.
 // Tych zasad pilnuje baza (podsumowania_miesieczne.sql), strona tylko pokazuje stan.
 const MS_START = '2027-01-01';
 const MS_COLS = 'id,media_id,month,description,links,files,rev,updated_at,returned_at,return_note,resent_at,accepted_at,author:profiles!author_id(display_name)';
@@ -894,8 +894,8 @@ const msCur = () => msOf(todayPL());
 const msShift = (m, n) => { const [y, k] = m.split('-').map(Number), d = new Date(Date.UTC(y, k - 1 + n, 1)); return d.toISOString().slice(0, 10); };
 const msName = m => new Date(m + 'T00:00:00').toLocaleDateString('pl-PL', {month: 'long', year: 'numeric'});
 const msLastDay = m => { const [y, k] = m.split('-').map(Number); return fmtDate(new Date(Date.UTC(y, k, 0)).toISOString().slice(0, 10)); };
-const msState = r => r.accepted_at ? 'accepted' : r.returned_at ? 'returned' : 'waiting';
-const MS_BADGE = {accepted: '<span class="badge ok">przyjęte</span>', returned: '<span class="badge warn">do poprawy</span>', waiting: '<span class="badge cur">czeka na przyjęcie</span>'};
+const msState = r => r.accepted_at ? 'accepted' : r.returned_at ? 'returned' : r.month >= msCur() ? 'open' : 'waiting';
+const MS_BADGE = {accepted: '<span class="badge ok">przyjęte</span>', returned: '<span class="badge warn">do poprawy</span>', waiting: '<span class="badge cur">czeka na przyjęcie</span>', open: '<span class="badge">w trakcie</span>'};
 async function msUrls(rows) {
   const paths = rows.flatMap(r => (r.files || []).map(f => f.path)), urls = {};
   if (paths.length) {
@@ -907,24 +907,26 @@ async function msUrls(rows) {
 
 /* ---------- podsumowania miesięczne: panel admina ---------- */
 const msWaiting = m => A.ms.filter(r => msState(r) === 'waiting' && (!m || r.month === m)).length;
-const msMonths = () => { const out = []; for (let m = msShift(msCur(), -1); m >= MS_START; m = msShift(m, -1)) out.push(m); return out; };
-const msOptions = () => msMonths().map(m => { const n = msWaiting(m); return `<option value="${m}"${m === A.msMonth ? ' selected' : ''}>${esc(msName(m))}${n ? ' (czeka: ' + n + ')' : ''}</option>`; }).join('');
+const msMonths = () => { const out = []; for (let m = msCur(); m >= MS_START; m = msShift(m, -1)) out.push(m); return out; };
+const msOptions = () => msMonths().map(m => { const n = msWaiting(m); return `<option value="${m}"${m === A.msMonth ? ' selected' : ''}>${esc(msName(m))}${n ? ' (czeka: ' + n + ')' : m === msCur() ? ' (w trakcie)' : ''}</option>`; }).join('');
 const msCount = () => { $('#t-sum-cnt').textContent = msWaiting() || ''; };
 
-async function loadAdminSums() {
-  const r = await sb.from('monthly_summaries').select(MS_COLS).lt('month', msCur()).order('month');
-  if (!$('#t-sum')) return;
+// soft: odświeżenie przy otwarciu zakładki; nie rusza listy, gdy są na niej wpisane, niewysłane uwagi
+async function loadAdminSums(soft) {
+  const r = await sb.from('monthly_summaries').select(MS_COLS).order('month');
+  if (!$('#t-sum') || (soft && [...document.querySelectorAll('[data-msnote]')].some(t => t.value.trim()))) return;
   A.msErr = r.error ? msMsg(r.error) : ''; A.ms = r.data || [];
   const wait = A.ms.find(x => msState(x) === 'waiting'); // najstarsze czekające
-  if (!msMonths().includes(A.msMonth)) A.msMonth = wait ? wait.month : msShift(msCur(), -1);
+  if (!msMonths().includes(A.msMonth)) A.msMonth = wait ? wait.month : msCur();
   msCount(); renderAdminSums();
 }
 function msGrp(med) {
   const r = A.ms.find(x => x.month === A.msMonth && String(x.media_id) === String(med.id));
   if (!r) {
+    const now = A.msMonth === msCur();
     // medium mogło nie mieć gdzie pisać, bo jego wcześniejsze podsumowanie wciąż czekało
     const held = A.ms.some(x => String(x.media_id) === String(med.id) && x.month < A.msMonth && (!x.accepted_at || msOf(new Date(x.accepted_at).toLocaleDateString('sv-SE', {timeZone: 'Europe/Warsaw'})) > A.msMonth));
-    return `<section class="card grp"><div class="ghead">${avHtml(med)}<span class="gt"><b>${esc(med.name)}</b><small>${held ? 'nie mogło pisać, bo wcześniejsze podsumowanie nie było przyjęte' : 'nic nie napisało'}</small></span><span class="badge">brak</span></div></section>`;
+    return `<section class="card grp"><div class="ghead">${avHtml(med)}<span class="gt"><b>${esc(med.name)}</b><small>${held ? (now ? 'nie może pisać, bo wcześniejsze podsumowanie nie jest przyjęte' : 'nie mogło pisać, bo wcześniejsze podsumowanie nie było przyjęte') : now ? 'jeszcze nic nie zapisało' : 'nic nie napisało'}</small></span><span class="badge">brak</span></div></section>`;
   }
   const st = msState(r), key = 'ms:' + r.id, open = A.open.has(key);
   const meta = (r.author ? r.author.display_name + ', ' : '') + (st === 'accepted' ? 'przyjęte ' + fmtTime(r.accepted_at) : st === 'returned' ? 'odesłane ' + fmtTime(r.returned_at) : r.resent_at ? 'poprawione ' + fmtTime(r.resent_at) : 'zapisano ' + fmtTime(r.updated_at));
@@ -940,11 +942,11 @@ async function renderAdminSums() {
   const box = $('#t-sum'); if (!box) return;
   const top = body => `<section class="card"><h2>Podsumowania</h2>${body}</section>`;
   if (A.msErr) { box.innerHTML = top(`<p class="err-msg">${esc(A.msErr)}</p>`); return; }
-  if (!msMonths().length) { box.innerHTML = top(`<p class="mute">Media piszą teraz pierwsze podsumowania, za ${esc(msName(msCur()))}. Trafią tutaj ${fmtDate(msShift(msCur(), 1))}.</p>`); return; }
   const month = A.msMonth, urls = await msUrls(A.ms.filter(r => r.month === month));
   if (month !== A.msMonth) return;
   A.msUrls = urls;
-  box.innerHTML = top(`<p class="mute">Nowe podsumowanie otwiera się medium dopiero, gdy przyjmiesz poprzednie.</p><label for="mssel">Miesiąc</label><select id="mssel" style="max-width:340px">${msOptions()}</select>`)
+  const info = month === msCur() ? `Media jeszcze piszą. Widzisz ostatnią zapisaną wersję, a przyjąć ją możesz od ${fmtDate(msShift(month, 1))}.` : 'Nowe podsumowanie otwiera się medium dopiero, gdy przyjmiesz poprzednie.';
+  box.innerHTML = top(`<p class="mute">${info}</p><label for="mssel">Miesiąc</label><select id="mssel" style="max-width:340px">${msOptions()}</select>`)
     + `<div class="mslist">${A.media.map(msGrp).join('')}</div>`;
 }
 async function decideSum(b, accept) {
@@ -1043,7 +1045,7 @@ function sumForm(row) {
   return `<section class="card msum">
     <div class="head"><div><h2>Podsumowanie za ${esc(msName(S.month))}</h2><p class="mute">${S.returned
       ? 'Opiekun odesłał je do poprawy. Popraw treść i wyślij ponownie. Nowe podsumowanie otworzy się po przyjęciu tego.'
-      : 'Możesz je zmieniać do ' + msLastDay(S.month) + ' włącznie. Potem ostatnia zapisana wersja sama trafi do opiekuna.'}</p></div><span class="badge" id="sumbadge"></span></div>
+      : 'Możesz je zmieniać do ' + msLastDay(S.month) + ' włącznie. Tekst zapisuje się sam, a opiekun od razu widzi zapisaną wersję. Po tym terminie przyjmie ją albo odeśle do poprawy.'}</p></div><span class="badge" id="sumbadge"></span></div>
     ${S.returned ? `<div class="msnote"><b>Uwagi opiekuna</b><p>${esc(row.return_note)}</p></div>` : `<p>Podsumowanie jest <b>opcjonalne</b>. Wypisz tu wszystko, co powinno zostać wzięte pod uwagę:</p>
     <ul class="tips">
       <li>osiągnięcia i wyniki z tego miesiąca</li>
